@@ -55,20 +55,20 @@
       {% if demo and user.is_authenticated %}<input type="hidden" name="demo" value="1">{% endif %}
       {{ form.non_field_errors }}
       <h3>Обязательные условия</h3>
-      <p>Раф 300 мл должен быть в меню. Если нет ограничений по цене и пути, оставьте поля пустыми.</p>
+      <p>Раф 300 мл должен быть в меню. Если лимитов нет, оставьте поля пустыми.</p>
       <div class="fields pair">
         <div class="field"><label for="{{ form.max_price.id_for_label }}">Цена до, ₽</label>{{ form.max_price }}{{ form.max_price.errors }}</div>
         <div class="field"><label for="{{ form.max_walk.id_for_label }}">Пешком до, мин</label>{{ form.max_walk }}{{ form.max_walk.errors }}</div>
       </div>
       <h3>Важность критериев</h3>
-      <p>Вес 0 отключает критерий, 5 даёт ему наибольший вес. Вес 4 вдвое важнее веса 2. Задайте хотя бы один вес больше нуля.</p>
+      <p>Шкала от 0 до 5. Вес 0 отключает критерий, 4 учитывает его вдвое сильнее, чем 2. Хотя бы один вес должен быть больше нуля.</p>
       <div class="fields pair">
         {% for c, slider in sliders %}
         <div class="slider"><div>{{ slider.label_tag }}<output for="{{ slider.id_for_label }}">{{ slider.value }}</output></div>{{ slider }}{{ slider.errors }}</div>
         {% endfor %}
       </div>
       <details {% if form.v.errors %}open{% endif %}>
-        <summary>Стратегия VIKOR · v = {{ form.v.value }}</summary>
+        <summary>Стратегия VIKOR{% if result %} · v = {{ result.params.v|floatformat:"-4" }}{% endif %}</summary>
         <div class="field">
           {{ form.v.label_tag }}{{ form.v }}{{ form.v.errors }}
           <small id="id_v_helptext">От 0 до 1. При 1 важна только сумма отставаний от лучших значений, при 0 — самое большое из них. Для восьми критериев начните с 0,5625.</small>

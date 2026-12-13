@@ -43,8 +43,12 @@ def present(result):
     for row in result["rows"]:
         for item, criterion in zip(row.get("contributions", []), CRITERIA):
             item["criterion"] = criterion
+    leader = result["rows"][0]["contributions"] if result["recommended"] else []
+    strengths = [c for c in leader if c["weight"] and c["best"] != c["worst"] and c["value"] == c["best"]]
     return {
         "result": result,
+        "strengths": strengths,
+        "tradeoffs": [c for c in leader if c["is_max"]],
         "criteria": CRITERIA,
         "weights": [(c, result["params"][c.key]) for c in CRITERIA],
     }
