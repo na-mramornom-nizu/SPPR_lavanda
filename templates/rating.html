@@ -1,0 +1,150 @@
+<section class="listing" aria-label="Результаты подбора">
+  <header class="listing-head">
+    <h2>Рейтинг кофеен <span class="count">{{ result.rows|length }}</span></h2>
+    <div class="listing-tools">
+      <button class="link" data-open="method">{% icon "info" %} Почему такой выбор</button>
+      <fieldset class="switch" aria-label="Вид рейтинга">
+        <label title="Карточки"><input type="radio" name="display" value="cards" checked aria-label="Карточки">{% icon "grid" %}</label>
+        <label title="Таблица"><input type="radio" name="display" value="table" aria-label="Таблица">{% icon "table" %}</label>
+      </fieldset>
+    </div>
+  </header>
+  {% if result.recommended|length > 1 %}
+  <p class="multi">Рекомендуем несколько кофеен. {% if not result.c1 %}Отрыв лидера слишком мал для однозначного выбора.{% else %}Лидер по Q не занял первое место ни по S, ни по R.{% endif %}</p>
+  {% endif %}
+
+  <div class="tiles">
+    {% for row in result.rows %}
+    <article class="card {% if row.selected %}chosen{% endif %}">
+      <div class="photo">
+        <img src="{% image row.cover %}" alt="" {% if forloop.counter > 3 %}loading="lazy"{% endif %}>
+        <span class="place" aria-label="Место по Q">{{ row.rank_q }}</span>
+        {% if row.selected %}<span class="recommended">{% icon "check" %} Рекомендуем</span>{% endif %}
+      </div>
+      <div class="card-body">
+        <div class="split"><h3>{{ row.name }}</h3><span class="price">{{ row.price }} ₽</span></div>
+        <p class="address">{% icon "pin" %} {{ row.address }}</p>
+        <div class="timing">
+          <span>{% icon "walk" %} {{ row.walk }} мин пешком</span>
+          <span>{% icon "wait" %} ждать {{ row.wait }} мин</span>
+        </div>
+        <button class="card-action" data-open="cafe-{{ forloop.counter }}" aria-label="Все оценки · {{ row.name }}">
+          Все оценки {% icon "arrow" %}
+        </button>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <div class="table-view">
+    <div class="panel scroll" tabindex="0" role="region" aria-label="Рейтинг и восемь критериев">
+      <table class="ranking">
+        <thead><tr>
+          <th>Место · кофейня</th><th>Q</th><th>S</th><th>R</th>
+          {% for c in criteria %}<th>{{ c.label }}<small>{{ c.unit }}</small></th>{% endfor %}
+        </tr></thead>
+        <tbody>
+        {% for row in result.rows %}
+        <tr {% if row.selected %}class="picked"{% endif %}>
+          <th scope="row">
+            <button class="link" data-open="cafe-{{ forloop.counter }}">{{ row.rank_q }}. {{ row.label }}</button>
+            {% if row.selected %}<small>Рекомендуем</small>{% endif %}
+          </th>
+          <td><b>{{ row.q|floatformat:4 }}</b></td>
+          <td>{{ row.s|floatformat:4 }}<small>Место {{ row.rank_s }}</small></td>
+          <td>{{ row.r|floatformat:4 }}<small>Место {{ row.rank_r }}</small></td>
+          {% for item in row.contributions %}<td>{{ item.value }}</td>{% endfor %}
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p>Порядок задан по Q. Для S, R и Q меньше — лучше. При равных оценках место общее. Прокрутите таблицу вправо, чтобы увидеть все критерии.</p>
+  </div>
+
+  <div class="result-foot">
+    <small>Цена за раф 300 мл. {% if demo %}Путь от метро «Маяковская». Названия, показатели и интерьеры вымышлены.{% else %}Обложки — иллюстрации.{% endif %}</small>
+    {% if token %}
+    <form method="post">
+      {% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+      <button class="btn primary">{% icon "bookmark" %} Сохранить подбор</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+
+<dialog id="method" aria-labelledby="why-title">
+  <header class="dialog-head">
+    <h2 id="why-title">Почему такой выбор</h2>
+    <button class="icon-btn" data-close aria-label="Закрыть">{% icon "close" %}</button>
+  </header>
+  <div class="dialog-body prose">
+    <h3>{% if result.recommended|length == 1 %}Рекомендуем «{{ result.rows.0.label }}»{% else %}Рекомендуем рассмотреть несколько кофеен{% endif %}</h3>
+    {% if result.recommended|length > 1 %}<p class="mint">{{ result.recommended|join:" · " }}</p>{% endif %}
+    <p>VIKOR ищет компромисс. <b>S</b> учитывает все отставания от лучших значений с учётом весов, <b>R</b> — самое большое из них. Итоговый индекс <b>Q</b> объединяет обе оценки. Чем он меньше, тем выше место.</p>
+    {% if result.rows.1.rank_q == 1 %}
+    <p>Первое место по Q делят несколько кофеен. Для проверки C2 берём «{{ result.rows.0.label }}». При ничьей учитываем лидера по S или R, если он входит в эту группу.</p>
+    {% else %}
+    <p>Первое место по Q занимает <b>«{{ result.rows.0.label }}»</b>. Чтобы рекомендовать только эту кофейню, проверяем два условия.</p>
+    {% endif %}
+    <section>
+      <h3>C1 · Приемлемое преимущество</h3>
+      <p>Достаточен ли отрыв от следующей кофейни в списке, «{{ result.rows.1.label }}»? Разница по Q — <b>{{ result.delta|floatformat:5 }}</b>. Нужен отрыв не меньше порога DQ = 1 / ({{ result.rows|length }} − 1) ≈ <b>{{ result.dq|floatformat:5 }}</b>.</p>
+      {% if result.c1 %}<p class="mint">Да, разница достаточна.</p>
+      {% else %}<p class="lavender">Нет. Рекомендуем все кофейни, у которых отставание по Q от первого места строго меньше DQ.</p>{% endif %}
+    </section>
+    <section>
+      <h3>C2 · Приемлемая устойчивость принятия решения</h3>
+      <p>Входит ли лидер по Q в число лучших по S или R? У «{{ result.rows.0.label }}» место по S — <b>{{ result.rows.0.rank_s }}</b>, по R — <b>{{ result.rows.0.rank_r }}</b>.</p>
+      {% if result.c2 %}<p class="mint">Да, хотя бы одно из этих мест — первое.</p>
+      {% else %}<p class="lavender">Нет. {% if result.c1 %}Вместе с лидером рекомендуем второе место, включая ничью.{% else %}Набор рекомендаций уже определён по C1.{% endif %}</p>{% endif %}
+    </section>
+    <details>
+      <summary>Веса и ограничения · {{ result.preset }}</summary>
+      <p>Цена — {% if result.params.max_price %}до {{ result.params.max_price }} ₽{% else %}без лимита{% endif %}. Пешком — {% if result.params.max_walk != None %}до {{ result.params.max_walk }} мин{% else %}без лимита{% endif %}. Вес стратегии большинства критериев v = {{ result.v|floatformat:"-4" }}.</p>
+      {% for c, weight in weights %}<div class="line split">{{ c.label }} <b>{{ weight }}</b></div>{% endfor %}
+    </details>
+    <small>Числа на экране округлены. Метод проверяет условия с точными значениями. <a href="{% url 'guide' %}">Формулы и порядок расчёта</a></small>
+  </div>
+</dialog>
+
+{% for row in result.rows %}
+<dialog class="wide" id="cafe-{{ forloop.counter }}" aria-labelledby="name-{{ forloop.counter }}">
+  <header class="dialog-head">
+    <h2 id="name-{{ forloop.counter }}">{{ row.name }}</h2>
+    <button class="icon-btn" data-close aria-label="Закрыть">{% icon "close" %}</button>
+  </header>
+  <div class="dialog-body">
+    <p class="address">{% icon "pin" %} {{ row.address }}{% if row.selected %} · рекомендуем{% endif %}</p>
+    <div class="metrics">
+      <div><small>Итог · Q</small><b>{{ row.q|floatformat:4 }}</b><small>Место {{ row.rank_q }}</small></div>
+      <div><small>Сумма · S</small><b>{{ row.s|floatformat:4 }}</b><small>Место {{ row.rank_s }}</small></div>
+      <div><small>Максимум · R</small><b>{{ row.r|floatformat:4 }}</b><small>Место {{ row.rank_r }}</small></div>
+    </div>
+    <h3>Как повлияли критерии</h3>
+    <p>Вклад — доля веса, умноженная на относительное отставание от лучшего значения. Чем он меньше, тем лучше. Сумма вкладов даёт S, самый большой — R.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Оценки по критериям">
+      <table>
+        <thead><tr><th>Критерий</th><th>Здесь</th><th>Лучшее</th><th>Худшее</th><th>Доля веса</th><th>Вклад</th></tr></thead>
+        <tbody>
+        {% for item in row.contributions %}
+        <tr>
+          <th scope="row">{{ item.criterion.label }}</th>
+          <td class="nowrap">{{ item.value }} {{ item.criterion.unit }}</td><td>{{ item.best }}</td><td>{{ item.worst }}</td>
+          <td>{{ item.weight|floatformat:3 }}</td>
+          <td {% if item.is_max %}class="lavender"{% endif %}>{{ item.loss|floatformat:4 }}
+            {% if item.is_max %}<small>максимум</small>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <details>
+      <summary>Как получить Q из S и R</summary>
+      <p>S лежит в диапазоне от {{ result.s_min|floatformat:4 }} до {{ result.s_max|floatformat:4 }}, R — от {{ result.r_min|floatformat:4 }} до {{ result.r_max|floatformat:4 }}. Для каждой оценки вычитаем её минимум и делим на длину диапазона. Если длина равна нулю, берём ноль.</p>
+      <p>Умножаем приведённые значения S и R на v и 1 − v соответственно и складываем. Здесь v = {{ result.v|floatformat:"-4" }}, а Q = {{ row.q|floatformat:4 }}. Числа округлены только для показа.</p>
+    </details>
+  </div>
+</dialog>
+{% endfor %}

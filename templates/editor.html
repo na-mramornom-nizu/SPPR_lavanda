@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Карточка кофейни{% endblock %}
+{% block content %}
+<div class="narrow">
+  <header class="page-head">
+    <div>
+      <a class="back" href="{% url 'catalog' %}">{% icon "back" %} Мои кофейни</a>
+      <h1>{% if cafe %}Изменить кофейню{% else %}Новая кофейня{% endif %}</h1>
+    </div>
+  </header>
+  <form method="post" class="editor" novalidate>
+    {% csrf_token %}
+    {% if form.errors %}<div class="notice warning" role="alert">Проверьте выделенные поля. {{ form.non_field_errors }}</div>{% endif %}
+    <section class="panel">
+      <h2>Кофейня</h2>
+      <div class="fields pair">
+        <div class="field">{{ form.name.label_tag }}{{ form.name }}{{ form.name.errors }}</div>
+        <div class="field">{{ form.address.label_tag }}{{ form.address }}{{ form.address.errors }}</div>
+      </div>
+      <fieldset>
+        <legend>Иллюстрация для обложки</legend>
+        <div class="covers">
+          {% for radio in form.cover %}
+          <label>{{ radio.tag }}<img src="{% image forloop.counter %}" alt="Интерьер {{ forloop.counter }}"></label>
+          {% endfor %}
+        </div>
+        {{ form.cover.errors }}
+      </fieldset>
+      <label class="availability">{{ form.available }} {{ form.available.label }}</label>
+      <small>Если раф временно недоступен, снимите отметку. Данные останутся в каталоге, но кофейня не попадёт в рейтинг.</small>
+    </section>
+    <section class="panel">
+      <h2>Цена и время</h2>
+      <div class="fields triple">
+        {% for c, field in costs %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}, {{ c.unit }}</label>
+          {{ field }}{{ field.errors }}
+          <small id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Ваши впечатления</h2>
+      {% for field in scores %}
+      <fieldset class="score">
+        <legend>{{ field.label }}</legend>
+        <div class="split">
+          <small id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>
+          <div class="ratings">
+            {% for radio in field %}<label>{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}
+          </div>
+        </div>
+        {{ field.errors }}
+      </fieldset>
+      {% endfor %}
+    </section>
+    <div class="actions">
+      <button class="btn primary">{% if cafe %}Сохранить изменения{% else %}Добавить в каталог{% endif %}</button>
+      <a class="btn" href="{% url 'catalog' %}">Отмена</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Мои кофейни{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Мои кофейни</h1>
+    {% if cafes %}<p>Указывайте цену за 300 мл и время пешком от одной точки.<br>Для обложек используются иллюстрации.</p>{% endif %}
+  </div>
+  {% if cafes %}
+  <div class="actions">
+    <a class="btn" href="{% url 'cafe_new' %}">{% icon "plus" %} Добавить кофейню</a>
+    <a class="btn primary" href="{% url 'pick' %}">К подбору {% icon "arrow" %}</a>
+  </div>
+  {% endif %}
+</header>
+{% if cafes %}
+<div class="catalog">
+  {% for cafe in cafes %}
+  <article class="panel entry">
+    <img alt="" loading="lazy" src="{% image cafe.cover %}">
+    <div>
+      <h2>{{ cafe.name }}</h2>
+      <p>{{ cafe.address }}</p>
+      {% if cafe.available %}<small>{{ cafe.price }} ₽ · {{ cafe.walk }} мин пешком · ждать {{ cafe.wait }} мин</small>
+      {% else %}<small class="lavender">Лавандового рафа 300 мл нет в меню</small>{% endif %}
+    </div>
+    <div class="actions">
+      <a class="icon-btn" href="{% url 'cafe_edit' cafe.pk %}" aria-label="Изменить {{ cafe.name }}" title="Изменить">{% icon "edit" %}</a>
+      <button class="icon-btn danger" data-open="delete-{{ cafe.pk }}" aria-label="Удалить {{ cafe.name }}" title="Удалить">{% icon "trash" %}</button>
+    </div>
+  </article>
+  <dialog class="compact" id="delete-{{ cafe.pk }}" aria-label="Подтверждение удаления">
+    <div class="dialog-body">
+      <h2>Удалить «{{ cafe.name }}»?</h2>
+      <p>Адрес — {{ cafe.address }}. Кофейня исчезнет из каталога. Сохранённые подборы останутся в истории.</p>
+    </div>
+    <form class="dialog-foot" method="post" action="{% url 'cafe_delete' cafe.pk %}">{% csrf_token %}
+      <button class="btn" type="button" data-close>Отмена</button>
+      <button class="btn danger">Удалить</button>
+    </form>
+  </dialog>
+  {% endfor %}
+</div>
+{% else %}{% include "empty.html" %}{% endif %}
+{% endblock %}

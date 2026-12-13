@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}История подборов{% endblock %}
+{% block content %}
+<div class="narrow">
+  <header class="page-head">
+    <div><h1>История подборов</h1>
+      <p>Настройки и оценки сохраняются вместе с результатом.</p></div>
+    <a class="btn primary" href="{% url 'pick' %}">К подбору {% icon "arrow" %}</a>
+  </header>
+  {% for record in page %}
+  <a href="{% url 'saved' record.id %}" class="panel history">
+    <div><small>{{ record.created_at|date:"j E Y, H:i" }} · {{ record.preset }}</small>
+      <h2>{{ record.names|join:" · " }}</h2></div>
+    {% icon "right" %}
+  </a>
+  {% empty %}
+  <section class="panel blank">
+    <h2>Здесь появятся ваши результаты</h2>
+    <p>Сравните кофейни из личного каталога и нажмите «Сохранить подбор» под рейтингом.</p>
+  </section>
+  {% endfor %}
+  {% if page.has_other_pages %}
+  <nav class="actions" aria-label="Страницы истории">
+    {% if page.has_previous %}<a class="btn" href="?page={{ page.previous_page_number }}">Назад</a>{% endif %}
+    <span>{{ page.number }} из {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn" href="?page={{ page.next_page_number }}">Далее</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

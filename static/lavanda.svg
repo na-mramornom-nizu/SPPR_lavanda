@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 46">
+  <g transform="rotate(32 21 24)">
+    <path d="M22 44Q18 32 21 9" fill="none" stroke="#93dfcc" stroke-width="2.3" stroke-linecap="round"/>
+    <path d="M20.5 38C15 37 10 34 8 26Q19 30 20.5 38M21 36Q23 27 33 23Q30 32 21 36" fill="#93dfcc"/>
+    <g fill="#ccafff">
+      <path d="M20.5 11Q16 6 21 1Q25 6 20.5 11"/>
+      <path id="petals" d="M20.5 16Q13 16 13.5 8Q20.5 9 20.5 16Q21.7 9 28 8Q28 15 20.5 16"/>
+      <use href="#petals" x="-.5" y="6" fill="#b68bef"/>
+      <use href="#petals" x="-.5" y="12"/>
+    </g>
+  </g>
+</svg>

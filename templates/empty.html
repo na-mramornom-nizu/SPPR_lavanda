@@ -1,0 +1,11 @@
+<div class="blank panel">
+  <h2>С чего начнём?</h2>
+  <p>Добавьте хотя бы две кофейни или скопируйте шесть вымышленных примеров из Санкт-Петербурга. Потом вы сможете изменить любые оценки.</p>
+  <div class="actions">
+    <a class="btn primary" href="{% url 'cafe_new' %}">{% icon "plus" %} Добавить кофейню</a>
+    <form method="post" action="{% url 'import_demo' %}">{% csrf_token %}
+      <button class="btn">Скопировать пример</button>
+    </form>
+  </div>
+  <a href="{% url 'pick' %}?demo=1">Посмотреть пример без копирования</a>
+</div>
