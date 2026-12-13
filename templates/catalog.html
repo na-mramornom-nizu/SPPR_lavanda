@@ -42,4 +42,24 @@
   {% endfor %}
 </div>
 {% else %}{% include "empty.html" %}{% endif %}
+<details class="panel details">
+  <summary>Мой аккаунт · {{ user.username }}</summary>
+  <button class="btn danger" data-open="close-account">Удалить аккаунт</button>
+</details>
+<dialog class="compact" id="close-account" aria-labelledby="close-title">
+  <form method="post" action="{% url 'close_account' %}">{% csrf_token %}
+    <div class="dialog-body">
+      <h2 id="close-title">Удалить аккаунт?</h2>
+      <p>Ваш каталог и история подборов будут удалены без возможности восстановления.</p>
+      <div class="field">
+        <label for="confirm-password">Для подтверждения введите пароль</label>
+        <input id="confirm-password" type="password" name="password" autocomplete="current-password" required>
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn" type="button" data-close>Отмена</button>
+      <button class="btn danger">Удалить навсегда</button>
+    </div>
+  </form>
+</dialog>
 {% endblock %}

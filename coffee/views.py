@@ -2,7 +2,7 @@ import json
 from urllib.parse import urlencode
 
 from django.contrib import messages
-from django.contrib.auth import get_user_model, login
+from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
@@ -96,6 +96,19 @@ def signup(request):
             login(request, user)
             return redirect("catalog")
     return render(request, "account.html", {"form": form, "signup": True})
+
+
+@login_required
+@require_POST
+def close_account(request):
+    user = request.user
+    if not user.check_password(request.POST.get("password", "")):
+        messages.warning(request, "Неверный пароль. Аккаунт и данные сохранены.")
+        return redirect("catalog")
+    logout(request)
+    user.delete()
+    messages.success(request, "Аккаунт, каталог и история подборов удалены.")
+    return redirect("pick")
 
 
 @login_required

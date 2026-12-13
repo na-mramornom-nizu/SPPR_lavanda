@@ -91,10 +91,10 @@ class ServiceTests(TestCase):
     def test_public_ranking_for_each_preset(self):
         self.client.logout()
         choices = {
-            "balance": ["Сад камелий"],
-            "taste": ["Флёр де Лис"],
-            "speed": ["Невский этюд", "Люмьер"],
-            "calm": ["Ноктюрн", "Сад камелий"],
+            "balance": ["Все дома"],
+            "taste": ["Кофе с молоком"],
+            "speed": ["Кофе 24 часа", "По пути"],
+            "calm": ["Тихий двор", "Все дома"],
         }
         for preset, names in choices.items():
             with self.subTest(preset=preset):
@@ -117,6 +117,25 @@ class ServiceTests(TestCase):
             self.assertEqual(response.status_code, 404)
         private.refresh_from_db()
         self.assertEqual(private.name, "Секретное место")
+
+    def test_account_removal_requires_password_and_only_affects_current_owner(self):
+        password = "Raf_22!Coffee"
+        self.owner.set_password(password)
+        self.owner.save()
+        self.client.force_login(self.owner)
+        other = get_user_model().objects.create_user("other")
+        for owner in (self.owner, other):
+            Cafe.objects.create(owner=owner, **CAFE)
+            Selection.objects.create(owner=owner, snapshot={})
+        url = reverse("close_account")
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.client.post(url, {"password": "wrong"})
+        self.assertEqual(Cafe.objects.count(), 2)
+        self.client.post(url, {"password": password, "owner": other.pk})
+        self.assertFalse(get_user_model().objects.filter(pk=self.owner.pk).exists())
+        self.assertEqual(Cafe.objects.get().owner, other)
+        self.assertEqual(Selection.objects.get().owner, other)
+        self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_filter_before_ranking(self):
         Cafe.objects.create(owner=self.owner, **CAFE)

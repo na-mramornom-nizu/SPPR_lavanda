@@ -312,6 +312,7 @@ summary::-webkit-details-marker { display: none; }
 summary::after { content: "+"; font-size: 24px; font-weight: 400; }
 details[open] > summary::after { content: "−"; }
 .details { padding: 0 26px; }
+.details > .btn { margin-bottom: 20px; }
 .line { padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .prose section { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 24px; }
 .prose p { margin-top: 14px; line-height: 1.67; }

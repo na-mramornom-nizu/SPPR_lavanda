@@ -12,6 +12,7 @@ urlpatterns = [
     ), name="login"),
     path("signup/", views.signup, name="signup"),
     path("logout/", LogoutView.as_view(), name="logout"),
+    path("account/close/", views.close_account, name="close_account"),
     path("cafes/", views.catalog, name="catalog"),
     path("cafes/new/", views.edit_cafe, name="cafe_new"),
     path("cafes/import/", views.import_demo, name="import_demo"),

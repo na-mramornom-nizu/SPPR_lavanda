@@ -13,18 +13,10 @@ services:
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: PGHOST
-        fromDatabase:
-          name: moy-punkt-db
-          property: host
+        sync: false
       - key: PGPORT
-        fromDatabase:
-          name: moy-punkt-db
-          property: port
+        value: "5432"
       - key: PGUSER
-        fromDatabase:
-          name: moy-punkt-db
-          property: user
+        sync: false
       - key: PGPASSWORD
-        fromDatabase:
-          name: moy-punkt-db
-          property: password
+        sync: false
