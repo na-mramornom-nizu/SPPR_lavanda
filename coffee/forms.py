@@ -3,7 +3,7 @@ import string
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
-from .models import COST_LIMITS, Cafe
+from .models import COST_LIMITS, COVER_COUNT, Cafe
 from .vikor import CRITERIA, DEFAULT_V
 
 
@@ -91,7 +91,7 @@ class CafeForm(forms.ModelForm):
         if self.instance.pk and self.instance.owner_id != owner.pk:
             raise ValueError("Можно менять только свои кофейни.")
         self.instance.owner = owner
-        self.fields["cover"].widget = forms.RadioSelect(choices=[(i, i) for i in range(1, 7)])
+        self.fields["cover"].widget = forms.RadioSelect(choices=[(i, i) for i in range(1, COVER_COUNT + 1)])
         for c in CRITERIA:
             field = self.fields[c.key]
             field.label, field.help_text = c.label, c.hint

@@ -98,7 +98,8 @@ main { min-height: calc(100svh - 200px); }
 
 .site-header { border-bottom: 1px solid #ffffff14; background: #100e17e8; backdrop-filter: blur(20px); position: relative; z-index: 5; }
 .top { min-height: 80px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-.brand { display: inline-flex; gap: 5px; align-items: center; font: 500 30px var(--serif); color: var(--ink); letter-spacing: -.035em; }
+.brand { display: inline-flex; gap: 5px; align-items: center; font: 500 clamp(21px, 2.2vw, 29px)/1.07 var(--serif); color: var(--ink); letter-spacing: -.035em; }
+.brand em { color: var(--lilac); }
 .brand img { width: 40px; }
 .top nav { display: flex; gap: clamp(22px, 2.8vw, 42px); align-self: stretch; }
 .top nav a { display: inline-flex; align-items: center; color: var(--muted); white-space: nowrap; font-size: 17px; font-weight: 600; }
@@ -260,7 +261,7 @@ tbody tr:last-child > * { border: 0; }
 .editor h2 { margin-bottom: 25px; }
 .editor legend { float: left; width: 100%; }
 .editor legend + * { clear: left; }
-.covers { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.covers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
 .covers label { cursor: pointer; aspect-ratio: 1.45; border: 3px solid transparent; overflow: hidden; border-radius: 12px; }
 .covers label:has(:checked) { border-color: var(--mint); }
 .availability { display: flex; align-items: center; gap: 10px; margin-top: 28px; cursor: pointer; }
@@ -319,14 +320,14 @@ details[open] > summary::after { content: "−"; }
 .prose small { display: block; margin-top: 16px; }
 .formula { margin: 16px 0; padding: 16px; border-radius: 12px; background: var(--raised); font: 20px/1.65 "Cambria Math", Georgia, serif; }
 
-@media (max-width: 1180px) {
+@media (max-width: 1260px) {
   .username { display: none; }
   .pill { padding-inline: 16px; }
   .card-body { padding-inline: 16px; }
   .card-body h3 { font-size: 22px; }
   .timing { gap: 7px 12px; }
 }
-@media (max-width: 990px) {
+@media (max-width: 1040px) {
   .top { min-height: 70px; }
   .menu-toggle { display: inline-flex; background: transparent; }
   .top nav { display: none; }
@@ -371,7 +372,7 @@ details[open] > summary::after { content: "−"; }
   .card-body h3 { font-size: 24px; }
   .triple, .pair { grid-template-columns: 1fr; }
   .score .split { flex-direction: column; align-items: flex-start; }
-  .covers { grid-template-columns: repeat(3, 1fr); }
+  .covers { grid-template-columns: repeat(2, 1fr); }
   .page-head { margin: 30px 0 24px; }
   .entry { grid-template-columns: 1fr auto; }
   .entry img { display: none; }
@@ -393,8 +394,8 @@ details[open] > summary::after { content: "−"; }
   .breakdown [data-field]::before { content: attr(data-field); display: block; font-size: 14px; color: var(--muted); }
   footer { margin-top: 35px; }
 }
-@media (max-width: 450px) {
-  .brand { font-size: 25px; }
+@media (max-width: 500px) {
+  .brand { font-size: clamp(18px, 5vw, 23px); }
   .brand img { width: 33px; }
   .ghost { padding: 8px 14px; font-size: 16px; }
   .ghost .icon { display: none; }

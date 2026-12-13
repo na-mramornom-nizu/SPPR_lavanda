@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#100e17">
-  <title>{% block title %}Подбор кофейни{% endblock %} · Лаванда</title>
+  <title>{% block title %}Подбор кофейни{% endblock %} · Лавандовый раф</title>
   <link rel="icon" href="{% static 'lavanda.svg' %}">
   <link rel="stylesheet" href="{% static 'style.css' %}">
   <script src="{% static 'ui.js' %}" defer></script>
@@ -15,7 +15,7 @@
 <a class="skip" href="#main">К содержанию</a>
 <header class="site-header">
   <div class="wrap top" data-page="{{ request.resolver_match.url_name }}">
-    <a class="brand" href="{% url 'pick' %}"><img src="{% static 'lavanda.svg' %}" alt="">Лаванда</a>
+    <a class="brand" href="{% url 'pick' %}"><img src="{% static 'lavanda.svg' %}" alt=""><span>Лавандовый <em>раф</em></span></a>
     <nav id="menu" aria-label="Основное меню">
       {% with path=request.resolver_match.url_name %}
       <a href="{% url 'pick' %}" {% if path == 'pick' %}aria-current="page"{% endif %}>Подбор</a>
@@ -43,6 +43,6 @@
   {% endfor %}
   {% block content %}{% endblock %}
 </main>
-<footer class="wrap"><span>Лаванда · выбор кофейни</span><a href="{% url 'guide' %}">О методе VIKOR {% icon "arrow" %}</a></footer>
+<footer class="wrap"><span>Лавандовый раф · выбор кофейни</span><a href="{% url 'guide' %}">О методе VIKOR {% icon "arrow" %}</a></footer>
 </body>
 </html>

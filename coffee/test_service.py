@@ -47,7 +47,7 @@ class FormTests(TestCase):
         self.assertTrue(form["available"].value())
         for c in CRITERIA:
             self.assertIsNone(form[c.key].value())
-        invalid = dict(CAFE, name="М" * 61, address="л" * 121, cover=7, price=0,
+        invalid = dict(CAFE, name="М" * 61, address="л" * 121, cover=11, price=0,
                        walk=181, wait=121, coffee=0, lavender=6, texture="1.5", quiet="")
         errors = CafeForm(invalid, owner=owner).errors
         self.assertEqual(set(errors), set(invalid) - {"available", "seating"})
@@ -85,8 +85,23 @@ class ServiceTests(TestCase):
         self.assertFalse(Cafe.objects.exists())
         self.client.post(url)
         self.client.post(url)
-        self.assertEqual(Cafe.objects.filter(owner=self.owner).count(), 6)
+        self.assertEqual(Cafe.objects.filter(owner=self.owner).count(), 10)
         self.assertFalse(Selection.objects.exists())
+
+    def test_public_ranking_for_each_preset(self):
+        self.client.logout()
+        choices = {
+            "balance": ["Сад камелий"],
+            "taste": ["Флёр де Лис"],
+            "speed": ["Невский этюд", "Люмьер"],
+            "calm": ["Ноктюрн", "Сад камелий"],
+        }
+        for preset, names in choices.items():
+            with self.subTest(preset=preset):
+                result = self.client.get(reverse("pick"), {"preset": preset}).context["result"]
+                self.assertEqual(len(result["rows"]), 10)
+                self.assertEqual(result["dq"], 1 / 9)
+                self.assertEqual(result["recommended"], names)
 
     def test_private_catalog_and_selection(self):
         other = get_user_model().objects.create_user("other")

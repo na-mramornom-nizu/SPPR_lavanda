@@ -142,7 +142,7 @@ def import_demo(request):
         messages.info(request, "Пример можно добавить только в пустой каталог.")
         return redirect("catalog")
     Cafe.objects.bulk_create([Cafe(owner=owner, **row) for row in example_cafes()])
-    messages.success(request, "Шесть вымышленных кофеен добавлены в ваш каталог. Оценки можно изменить.")
+    messages.success(request, "В каталог добавлены десять вымышленных кофеен. Оценки можно изменить.")
     return redirect("pick")
 
 

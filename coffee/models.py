@@ -4,6 +4,7 @@ from django.db import models
 
 
 COST_LIMITS = {"price": (1, 5000), "walk": (0, 180), "wait": (0, 120)}
+COVER_COUNT = 10
 
 
 def integer(low=1, high=5, **kwargs):
@@ -17,7 +18,7 @@ class Cafe(models.Model):
     name = models.CharField("Название", max_length=60)
     address = models.CharField("Адрес", max_length=120)
     available = models.BooleanField("В меню есть лавандовый раф 300 мл", default=True)
-    cover = integer(1, 6, verbose_name="Обложка", default=1)
+    cover = integer(1, COVER_COUNT, verbose_name="Обложка", default=1)
 
     price = integer(*COST_LIMITS["price"])
     walk = integer(*COST_LIMITS["walk"])
