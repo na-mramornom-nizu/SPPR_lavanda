@@ -54,15 +54,15 @@ def present(result):
     }
 
 
+@login_required
 def pick(request):
-    demo = not request.user.is_authenticated or request.GET.get("demo") == "1"
+    demo = request.GET.get("demo") == "1"
     if demo:
         cafes = example_cafes()
     else:
         cafes = list(Cafe.objects.filter(owner=request.user).order_by("pk").values(
             "id", "name", "address", "available", "cover", *KEYS,
         ))
-
     form = preferences(request.GET)
     context = {
         "demo": demo, "form": form, "presets": PRESETS, "empty": not cafes,
@@ -177,6 +177,7 @@ def saved(request, pk):
     return render(request, "pick.html", {"record": record, "repeat": repeat, **present(result)})
 
 
+@login_required
 def guide(request):
     return render(request, "guide.html", {"criteria": CRITERIA})
 

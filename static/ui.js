@@ -1,9 +1,9 @@
 const menuButton = document.querySelector(".menu-toggle");
-const menuOpen = () => menuButton.getAttribute("aria-expanded") === "true";
+const menuOpen = () => menuButton?.getAttribute("aria-expanded") === "true";
 
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
-  if (button === menuButton) {
+  if (button && button === menuButton) {
     menuButton.setAttribute("aria-expanded", !menuOpen());
   } else if (menuOpen()) {
     menuButton.setAttribute("aria-expanded", "false");

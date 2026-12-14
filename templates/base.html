@@ -16,6 +16,7 @@
 <header class="site-header">
   <div class="wrap top" data-page="{{ request.resolver_match.url_name }}">
     <a class="brand" href="{% url 'pick' %}"><img src="{% static 'lavanda.svg' %}" alt=""><span>Лавандовый <em>раф</em></span></a>
+    {% if user.is_authenticated %}
     <nav id="menu" aria-label="Основное меню">
       {% with path=request.resolver_match.url_name %}
       <a href="{% url 'pick' %}" {% if path == 'pick' %}aria-current="page"{% endif %}>Подбор</a>
@@ -25,16 +26,13 @@
       {% endwith %}
     </nav>
     <div class="account">
-      {% if user.is_authenticated %}
       <span class="username">{{ user.username }}</span>
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}
         <button class="btn ghost" aria-label="Выйти">{% icon "exit" %} Выйти</button>
       </form>
-      {% else %}
-      <a class="btn ghost" href="{% url 'login' %}">{% icon "user" %} Войти</a>
-      {% endif %}
       <button type="button" class="icon-btn menu-toggle" aria-label="Меню" aria-expanded="false" aria-controls="menu">{% icon "menu" %}</button>
     </div>
+    {% endif %}
   </div>
 </header>
 <main id="main" class="wrap">
@@ -43,6 +41,9 @@
   {% endfor %}
   {% block content %}{% endblock %}
 </main>
-<footer class="wrap"><span>Лавандовый раф · выбор кофейни</span><a href="{% url 'guide' %}">О методе VIKOR {% icon "arrow" %}</a></footer>
+<footer class="wrap">
+  <span>Лавандовый раф · выбор кофейни</span>
+  {% if user.is_authenticated %}<a href="{% url 'guide' %}">О методе VIKOR {% icon "arrow" %}</a>{% endif %}
+</footer>
 </body>
 </html>

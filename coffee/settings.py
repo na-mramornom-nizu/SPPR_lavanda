@@ -61,7 +61,7 @@ TIME_ZONE = "Europe/Moscow"
 USE_TZ = True
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "pick"
-LOGOUT_REDIRECT_URL = "pick"
+LOGOUT_REDIRECT_URL = "login"
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"

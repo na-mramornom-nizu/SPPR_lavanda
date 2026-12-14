@@ -73,6 +73,39 @@ class FormTests(TestCase):
         self.assertEqual(set(PreferenceForm(data).errors), {"max_walk", "max_price", "price", "wait", "v"})
 
 
+class AccessTests(TestCase):
+    def test_guest_must_sign_in(self):
+        private_pages = (
+            "/", "/?demo=1&preset=taste", "/guide/", "/cafes/", "/cafes/new/",
+            "/cafes/1/edit/", "/history/", "/history/1/",
+        )
+        for path in private_pages:
+            with self.subTest(path=path):
+                response = self.client.get(path, follow=True)
+                self.assertTemplateUsed(response, "account.html")
+                self.assertEqual(response.context["next"], path)
+                self.assertNotContains(response, 'id="menu"')
+        for path in ("/", "/cafes/import/", "/cafes/1/delete/", "/account/close/"):
+            with self.subTest(post=path):
+                self.assertRedirects(self.client.post(path), f"/login/?next={path}")
+        self.assertEqual(self.client.get("/health/").content, b"ok")
+
+    def test_signup_logout_and_return_to_requested_page(self):
+        password = "Raf_Coffee12!"
+        response = self.client.post(reverse("signup"), {
+            "username": "visitor", "password1": password, "password2": password,
+        })
+        self.assertRedirects(response, reverse("catalog"))
+        self.assertRedirects(self.client.post(reverse("logout")), reverse("login"))
+        path = "/?demo=1&preset=taste"
+        login_page = self.client.get(path, follow=True)
+        result = self.client.post(reverse("login"), {
+            "username": "visitor", "password": password, "next": login_page.context["next"],
+        }, follow=True)
+        self.assertEqual(result.context["result"]["recommended"], ["Кофе с молоком"])
+        self.assertFalse(Cafe.objects.exists())
+
+
 class ServiceTests(TestCase):
     def setUp(self):
         self.owner = get_user_model().objects.create_user("owner")
@@ -88,8 +121,7 @@ class ServiceTests(TestCase):
         self.assertEqual(Cafe.objects.filter(owner=self.owner).count(), 10)
         self.assertFalse(Selection.objects.exists())
 
-    def test_public_ranking_for_each_preset(self):
-        self.client.logout()
+    def test_example_ranking_for_each_preset(self):
         choices = {
             "balance": ["Все дома"],
             "taste": ["Кофе с молоком"],
@@ -98,7 +130,7 @@ class ServiceTests(TestCase):
         }
         for preset, names in choices.items():
             with self.subTest(preset=preset):
-                result = self.client.get(reverse("pick"), {"preset": preset}).context["result"]
+                result = self.client.get(reverse("pick"), {"demo": 1, "preset": preset}).context["result"]
                 self.assertEqual(len(result["rows"]), 10)
                 self.assertEqual(result["dq"], 1 / 9)
                 self.assertEqual(result["recommended"], names)

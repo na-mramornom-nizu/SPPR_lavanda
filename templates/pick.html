@@ -31,7 +31,7 @@
 {% if not record %}
 <div class="toolbar">
   <form method="get" class="presets" aria-label="Что важнее при выборе" data-refresh>
-    {% if demo and user.is_authenticated %}<input type="hidden" name="demo" value="1">{% endif %}
+    {% if demo %}<input type="hidden" name="demo" value="1">{% endif %}
     {% if form.max_price.value %}<input type="hidden" name="max_price" value="{{ form.max_price.value }}">{% endif %}
     {% if form.max_walk.value %}<input type="hidden" name="max_walk" value="{{ form.max_walk.value }}">{% endif %}
     {% if not form.v.errors %}<input type="hidden" name="v" value="{{ form.v.value }}">{% endif %}
@@ -52,7 +52,7 @@
       <button type="button" class="icon-btn" data-close aria-label="Закрыть">{% icon "close" %}</button>
     </header>
     <div class="dialog-body">
-      {% if demo and user.is_authenticated %}<input type="hidden" name="demo" value="1">{% endif %}
+      {% if demo %}<input type="hidden" name="demo" value="1">{% endif %}
       {{ form.non_field_errors }}
       <h3>Обязательные условия</h3>
       <p>Раф 300 мл должен быть в меню. Если лимитов нет, оставьте поля пустыми.</p>
@@ -119,8 +119,7 @@
 <div class="strip">
   <div><h2>Есть свои любимые кофейни?</h2>
     <p>Добавьте их в личный каталог и сравните по своим оценкам.</p></div>
-  {% if user.is_authenticated %}<a class="btn" href="{% url 'catalog' %}">Мои кофейни {% icon "arrow" %}</a>
-  {% else %}<a class="btn" href="{% url 'signup' %}">Создать аккаунт {% icon "arrow" %}</a>{% endif %}
+  <a class="btn" href="{% url 'catalog' %}">Мои кофейни {% icon "arrow" %}</a>
 </div>
 {% endif %}
 </div>
