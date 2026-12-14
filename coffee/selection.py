@@ -12,6 +12,7 @@ KEYS = tuple(c.key for c in CRITERIA)
 class Preset:
     key: str
     name: str
+    description: str
     scores: tuple[int, ...]
 
     @property
@@ -20,11 +21,14 @@ class Preset:
 
 
 PRESETS = (
-    Preset("balance", "Баланс", (2, 2, 2, 2, 2, 2, 2, 2)),
-    Preset("taste", "Вкус", (1, 1, 1, 5, 5, 5, 1, 1)),
-    Preset("speed", "Скорость", (2, 5, 5, 1, 1, 1, 1, 1)),
-    Preset("calm", "Тишина", (1, 1, 1, 1, 1, 1, 4, 5)),
+    Preset("balance", "Баланс", "Все критерии равны", (2, 2, 2, 2, 2, 2, 2, 2)),
+    Preset("taste", "Вкус", "Вкус и текстура", (1, 1, 1, 5, 5, 5, 1, 1)),
+    Preset("speed", "Скорость", "Путь и ожидание", (2, 5, 5, 1, 1, 1, 1, 1)),
+    Preset("calm", "Тишина", "Тишина и посадка", (1, 1, 1, 1, 1, 1, 4, 5)),
 )
+
+
+PRESET_NAMES = {p.key: p.name for p in PRESETS} | {"custom": "Пользовательский"}
 
 
 def example_cafes():
@@ -64,9 +68,8 @@ def compare(cafes, preferences):
         else:
             eligible.append(cafe)
 
-    preset = next((p.name for p in PRESETS if p.weights == weights), "Свои веса")
     result = {
-        "preset": preset,
+        "preset": PRESET_NAMES[preferences["preset"]],
         "params": dict(preferences, v=str(preferences["v"])),
         "rows": eligible,
         "excluded": excluded,

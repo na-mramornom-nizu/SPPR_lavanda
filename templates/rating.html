@@ -64,12 +64,6 @@
 
   <div class="result-foot">
     <small>Цена за раф 300 мл. {% if demo %}Путь от метро «Маяковская». Названия, показатели и интерьеры вымышлены.{% else %}Обложки — иллюстрации.{% endif %}</small>
-    {% if token %}
-    <form method="post">
-      {% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
-      <button class="btn primary">{% icon "bookmark" %} Сохранить подбор</button>
-    </form>
-    {% endif %}
   </div>
 </section>
 

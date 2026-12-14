@@ -4,6 +4,7 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
 from .models import COST_LIMITS, COVER_COUNT, Cafe
+from .selection import PRESET_NAMES
 from .vikor import CRITERIA, DEFAULT_V
 
 
@@ -122,6 +123,7 @@ class StrategyField(forms.DecimalField):
 
 
 class PreferenceForm(forms.Form):
+    preset = forms.ChoiceField(label="Сценарий", choices=PRESET_NAMES.items())
     max_price = forms.IntegerField(
         label="Максимальная цена, ₽", required=False,
         min_value=COST_LIMITS["price"][0], max_value=COST_LIMITS["price"][1],

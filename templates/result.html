@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{% if record %}Сохранённый подбор{% else %}Результат подбора{% endif %}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    {% if record %}<a class="back" href="{% url 'history' %}">{% icon "back" %} В историю</a>{% else %}<a class="back" href="{{ edit_url }}">{% icon "back" %} Изменить настройки</a>{% endif %}
+    <h1>{% if record %}Сохранённый подбор{% else %}Результат подбора{% endif %}</h1>
+    <p>Сценарий «{{ result.preset }}» · {% if demo %}Пример из десяти кофеен{% else %}Личный каталог{% endif %}{% if record %} · {{ record.created_at|date:"j E Y, H:i" }}{% endif %}</p>
+  </div>
+  {% if record %}<a class="btn" href="{{ repeat }}">{% icon "tune" %} Применить к текущему каталогу</a>
+  {% else %}<form method="post">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><button class="btn primary">{% icon "bookmark" %} Сохранить подбор</button></form>{% endif %}
+</header>
+{% if result.params.max_price or result.params.max_walk != None %}
+<div class="limits">
+  {% if result.params.max_price %}<span>До {{ result.params.max_price }} ₽</span>{% endif %}
+  {% if result.params.max_walk != None %}<span>До {{ result.params.max_walk }} мин пешком</span>{% endif %}
+</div>
+{% endif %}
+{% if result.recommended %}
+  {% include "rating.html" %}
+{% else %}
+  <section class="panel blank">
+    <h2>{{ result.outcome }}</h2>
+    {% if result.rows %}<p>{{ result.rows.0.address }} · {{ result.rows.0.price }} ₽ · {{ result.rows.0.walk }} мин пешком</p>{% endif %}
+    <p>Для рейтинга VIKOR нужны хотя бы две подходящие кофейни. Можно увеличить лимиты или пополнить каталог.</p>
+    <details>
+      <summary>Настройки этого подбора</summary>
+      <p>Вес стратегии большинства критериев v = {{ result.params.v|floatformat:"-4" }}.</p>
+      {% for c, weight in weights %}<div class="line split">{{ c.label }} <b>{{ weight }}</b></div>{% endfor %}
+    </details>
+  </section>
+{% endif %}
+{% if result.excluded %}
+<details class="panel details" {% if not result.recommended %}open{% endif %}>
+  <summary>Не прошли отбор · {{ result.excluded|length }}</summary>
+  {% for cafe in result.excluded %}<div class="line"><strong>{{ cafe.name }}</strong> · {{ cafe.address }}<p>{{ cafe.reasons|join:" · " }}</p></div>{% endfor %}
+</details>
+{% endif %}
+{% endblock %}

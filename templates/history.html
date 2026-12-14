@@ -10,13 +10,13 @@
   {% for record in page %}
   <a href="{% url 'saved' record.id %}" class="panel history">
     <div><small>{{ record.created_at|date:"j E Y, H:i" }} · {{ record.preset }}</small>
-      <h2>{{ record.names|join:" · " }}</h2></div>
+      <h2>{% if record.names %}{{ record.names|join:" · " }}{% else %}{{ record.outcome }}{% endif %}</h2></div>
     {% icon "right" %}
   </a>
   {% empty %}
   <section class="panel blank">
     <h2>Здесь появятся ваши результаты</h2>
-    <p>Сравните кофейни из личного каталога и нажмите «Сохранить подбор» под рейтингом.</p>
+    <p>Рассчитайте подбор и нажмите «Сохранить подбор» на странице результата.</p>
   </section>
   {% endfor %}
   {% if page.has_other_pages %}

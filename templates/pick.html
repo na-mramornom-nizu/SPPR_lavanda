@@ -1,127 +1,62 @@
 {% extends "base.html" %}
+{% block title %}Настройки подбора{% endblock %}
 {% block content %}
-{% if record %}
-<div class="page-head">
-  <div>
-    <a class="back" href="{% url 'history' %}">{% icon "back" %} В историю</a>
-    <h1>Сохранённый подбор</h1>
-    <p>{{ record.created_at|date:"j E Y, H:i" }} · {{ result.preset }} · Данные на момент сохранения</p>
-  </div>
-  <a class="btn primary" href="{{ repeat }}">{% icon "tune" %} Применить к текущему каталогу</a>
-</div>
-{% else %}
 <section class="hero">
   <div class="cup"></div>
   <div class="intro">
-    <div class="context">
-      {% if demo %}{% icon "pin" %} Санкт-Петербург <span>·</span> Вымышленные кофейни
-      {% else %}{% icon "bookmark" %} Личный каталог{% endif %}
-    </div>
+    <div class="context">{% if demo %}{% icon "pin" %} Пример · Санкт-Петербург{% else %}{% icon "bookmark" %} Личный каталог{% endif %}</div>
     <h1>Где выпить<br><em>лавандовый раф?</em></h1>
-    {% if not empty %}<p>Выберите, что важнее для вас, или настройте 8 критериев.</p>{% endif %}
+    <p>Выберите сценарий и задайте ограничения. Мы сравним кофейни, когда вы нажмёте «Рассчитать подбор».</p>
   </div>
 </section>
-{% endif %}
-
-{% if empty %}
-{% include "empty.html" %}
-{% else %}
-<span id="announcement" class="sr-only" role="status"></span>
-<div id="selection" data-source="{% if demo %}demo{% else %}personal{% endif %}">
-{% if not record %}
-<div class="toolbar">
-  <form method="get" class="presets" aria-label="Что важнее при выборе" data-refresh>
-    {% if demo %}<input type="hidden" name="demo" value="1">{% endif %}
-    {% if form.max_price.value %}<input type="hidden" name="max_price" value="{{ form.max_price.value }}">{% endif %}
-    {% if form.max_walk.value %}<input type="hidden" name="max_walk" value="{{ form.max_walk.value }}">{% endif %}
-    {% if not form.v.errors %}<input type="hidden" name="v" value="{{ form.v.value }}">{% endif %}
-    {% for p in presets %}
-    <button class="pill" name="preset" value="{{ p.key }}" aria-pressed="{% if result.preset == p.name %}true{% else %}false{% endif %}">
-      {% icon p.key %} {{ p.name }}
-    </button>
-    {% endfor %}
-  </form>
-  <button class="pill settings{% if result.preset == 'Свои веса' %} active{% endif %}" data-open="tuning">
-    {% icon "tune" %} {% if result.preset == "Свои веса" %}Свои веса{% else %}Настроить подбор{% endif %}
-  </button>
-</div>
-<dialog id="tuning" aria-labelledby="prefs-title" {% if form.errors %}data-invalid{% endif %}>
-  <form method="get" data-refresh>
-    <header class="dialog-head">
-      <h2 id="prefs-title">Настроить подбор</h2>
-      <button type="button" class="icon-btn" data-close aria-label="Закрыть">{% icon "close" %}</button>
-    </header>
-    <div class="dialog-body">
-      {% if demo %}<input type="hidden" name="demo" value="1">{% endif %}
-      {{ form.non_field_errors }}
-      <h3>Обязательные условия</h3>
-      <p>Раф 300 мл должен быть в меню. Если лимитов нет, оставьте поля пустыми.</p>
-      <div class="fields pair">
-        <div class="field"><label for="{{ form.max_price.id_for_label }}">Цена до, ₽</label>{{ form.max_price }}{{ form.max_price.errors }}</div>
-        <div class="field"><label for="{{ form.max_walk.id_for_label }}">Пешком до, мин</label>{{ form.max_walk }}{{ form.max_walk.errors }}</div>
-      </div>
-      <h3>Важность критериев</h3>
-      <p>Шкала от 0 до 5. Вес 0 отключает критерий, 4 учитывает его вдвое сильнее, чем 2. Хотя бы один вес должен быть больше нуля.</p>
-      <div class="fields pair">
-        {% for c, slider in sliders %}
-        <div class="slider"><div>{{ slider.label_tag }}<output for="{{ slider.id_for_label }}">{{ slider.value }}</output></div>{{ slider }}{{ slider.errors }}</div>
-        {% endfor %}
-      </div>
-      <details {% if form.v.errors %}open{% endif %}>
-        <summary>Стратегия VIKOR{% if result %} · v = {{ result.params.v|floatformat:"-4" }}{% endif %}</summary>
-        <div class="field">
-          {{ form.v.label_tag }}{{ form.v }}{{ form.v.errors }}
-          <small id="id_v_helptext">От 0 до 1. При 1 важна только сумма отставаний от лучших значений, при 0 — самое большое из них. Для восьми критериев начните с 0,5625.</small>
-        </div>
-      </details>
+{% if empty %}{% include "empty.html" %}{% endif %}
+<form method="get" action="{% url 'selection_result' %}" id="preferences" class="pick-form panel">
+  {% if demo %}<input type="hidden" name="demo" value="1">{% endif %}
+  <fieldset>
+    <legend>Сценарий подбора</legend>
+    <div class="scenarios">
+      {% for p in presets %}
+      <label class="scenario">
+        <input type="radio" name="preset" value="{{ p.key }}" {% if form.preset.value == p.key %}checked{% endif %} required>
+        <span>{% icon p.key %} {{ p.name }}</span>
+        <small>{{ p.description }}</small>
+      </label>
+      {% endfor %}
+      <label class="scenario">
+        <input type="radio" name="preset" value="custom" {% if form.preset.value == 'custom' %}checked{% endif %} required>
+        <span>{% icon "tune" %} Пользовательский</span><small>Свои восемь весов</small>
+      </label>
     </div>
-    <div class="dialog-foot">
-      <a href="{% url 'pick' %}{% if demo %}?demo=1{% endif %}">Сбросить всё</a>
-      <button class="btn primary">Применить {% icon "arrow" %}</button>
+    {{ form.preset.errors }}
+  </fieldset>
+  <section class="setup-section">
+    <h2>Важность критериев</h2>
+    <p id="weight-hint">У готовых сценариев веса заданы заранее. Чтобы изменить их, выберите «Пользовательский».</p>
+    <noscript><p>Без JavaScript ползунки используются только для пользовательского сценария. Для готового сценария сервер применит его фиксированные веса.</p></noscript>
+    {{ form.non_field_errors }}
+    <div class="fields pair">
+      {% for c, slider in sliders %}
+      <div class="slider"><div>{{ slider.label_tag }}<output for="{{ slider.id_for_label }}">{{ slider.value }}</output></div>{{ slider }}{{ slider.errors }}</div>
+      {% endfor %}
     </div>
-  </form>
-</dialog>
-{% endif %}
-{% if result %}
-  {% if result.params.max_price or result.params.max_walk != None %}
-  <div class="limits">
-    {% if result.params.max_price %}<span>До {{ result.params.max_price }} ₽</span>{% endif %}
-    {% if result.params.max_walk != None %}<span>До {{ result.params.max_walk }} мин пешком</span>{% endif %}
-    {% if not record %}<button class="link" data-open="tuning">Изменить</button>{% endif %}
+  </section>
+  <section class="setup-section">
+    <h2>Обязательные условия</h2>
+    <p>Сравниваем только кофейни, где есть лавандовый раф 300 мл. Если лимитов нет, оставьте поля пустыми.</p>
+    <div class="fields pair">
+      <div class="field"><label for="{{ form.max_price.id_for_label }}">Цена до, ₽</label>{{ form.max_price }}{{ form.max_price.errors }}</div>
+      <div class="field"><label for="{{ form.max_walk.id_for_label }}">Пешком до, мин</label>{{ form.max_walk }}{{ form.max_walk.errors }}</div>
+    </div>
+    <details {% if form.v.errors %}open{% endif %}><summary>Стратегия VIKOR</summary>
+      <div class="field">{{ form.v.label_tag }}{{ form.v }}{{ form.v.errors }}
+        <small>При 1 важна только сумма отставаний, при 0 — самый большой недостаток. Для восьми критериев начальное значение — 0,5625.</small>
+      </div>
+    </details>
+  </section>
+  <div class="setup-end">
+    <a href="{% url 'pick' %}{% if demo %}?demo=1{% endif %}">Сбросить настройки</a>
+    <button class="btn primary" {% if empty %}disabled{% endif %}>Рассчитать подбор {% icon "arrow" %}</button>
   </div>
-  {% endif %}
-  {% if result.recommended %}
-    {% include "rating.html" %}
-  {% else %}
-    <div class="panel blank">
-      {% if result.rows %}
-      <h2>Подходит одна кофейня</h2>
-      <h3>{{ result.rows.0.name }} · {{ result.rows.0.price }} ₽</h3>
-      <p>{{ result.rows.0.address }} · {{ result.rows.0.walk }} мин пешком</p>
-      {% else %}<h2>Нет подходящих кофеен</h2>{% endif %}
-      <p>Для рейтинга нужно хотя бы два варианта с лавандовым рафом. Попробуйте снять ограничения{% if not demo %} или дополнить каталог{% endif %}.</p>
-      <button class="btn primary" data-open="tuning">Изменить условия</button>
-      {% if not demo %}<a class="btn" href="{% url 'catalog' %}">Мои кофейни</a>{% endif %}
-    </div>
-  {% endif %}
-  {% if result.excluded %}
-  <details class="panel details" {% if not result.recommended %}open{% endif %}>
-    <summary>Не прошли отбор · {{ result.excluded|length }}</summary>
-    {% for cafe in result.excluded %}
-    <div class="line"><strong>{{ cafe.name }}</strong> · {{ cafe.address }}<p>{{ cafe.reasons|join:" · " }}</p></div>
-    {% endfor %}
-  </details>
-  {% endif %}
-{% else %}
-<p role="alert">Проверьте значения в настройках подбора.</p>
-{% endif %}
-{% if demo %}
-<div class="strip">
-  <div><h2>Есть свои любимые кофейни?</h2>
-    <p>Добавьте их в личный каталог и сравните по своим оценкам.</p></div>
-  <a class="btn" href="{% url 'catalog' %}">Мои кофейни {% icon "arrow" %}</a>
-</div>
-{% endif %}
-</div>
-{% endif %}
+</form>
+{{ weight_sets|json_script:"weight-sets" }}
 {% endblock %}

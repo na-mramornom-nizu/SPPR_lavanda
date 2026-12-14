@@ -19,7 +19,7 @@
     {% if user.is_authenticated %}
     <nav id="menu" aria-label="Основное меню">
       {% with path=request.resolver_match.url_name %}
-      <a href="{% url 'pick' %}" {% if path == 'pick' %}aria-current="page"{% endif %}>Подбор</a>
+      <a href="{% url 'pick' %}" {% if path == 'pick' or path == 'selection_result' %}aria-current="page"{% endif %}>Подбор</a>
       <a href="{% url 'catalog' %}" {% if path == 'catalog' or path == 'cafe_edit' or path == 'cafe_new' %}aria-current="page"{% endif %}>Мои кофейни</a>
       <a href="{% url 'history' %}" {% if path == 'history' or path == 'saved' %}aria-current="page"{% endif %}>История</a>
       <a href="{% url 'guide' %}" {% if path == 'guide' %}aria-current="page"{% endif %}>Как это работает</a>

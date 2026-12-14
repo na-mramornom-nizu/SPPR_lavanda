@@ -63,20 +63,20 @@ class FormTests(TestCase):
 
     def test_preferences(self):
         for v in ("0.5625", "0,5625"):
-            form = PreferenceForm(dict(WEIGHTS, v=v))
+            form = PreferenceForm(dict(WEIGHTS, preset="custom", v=v))
             self.assertTrue(form.is_valid(), form.errors)
             self.assertEqual(form.cleaned_data["v"], DEFAULT_V)
         ignored = {key: 0 for key in WEIGHTS}
-        self.assertTrue(PreferenceForm(dict(ignored, v="0")).non_field_errors())
-        self.assertIn("v", PreferenceForm(dict(WEIGHTS, v="0e99999")).errors)
-        data = dict(WEIGHTS, max_walk=181, max_price=5001, price=6, wait=-1, v="0.56251")
+        self.assertTrue(PreferenceForm(dict(ignored, preset="custom", v="0")).non_field_errors())
+        self.assertIn("v", PreferenceForm(dict(WEIGHTS, preset="custom", v="0e99999")).errors)
+        data = dict(WEIGHTS, preset="custom", max_walk=181, max_price=5001, price=6, wait=-1, v="0.56251")
         self.assertEqual(set(PreferenceForm(data).errors), {"max_walk", "max_price", "price", "wait", "v"})
 
 
 class AccessTests(TestCase):
     def test_guest_must_sign_in(self):
         private_pages = (
-            "/", "/?demo=1&preset=taste", "/guide/", "/cafes/", "/cafes/new/",
+            "/", "/?demo=1&preset=taste", "/result/?preset=speed", "/guide/", "/cafes/", "/cafes/new/",
             "/cafes/1/edit/", "/history/", "/history/1/",
         )
         for path in private_pages:
@@ -97,7 +97,7 @@ class AccessTests(TestCase):
         })
         self.assertRedirects(response, reverse("catalog"))
         self.assertRedirects(self.client.post(reverse("logout")), reverse("login"))
-        path = "/?demo=1&preset=taste"
+        path = "/result/?demo=1&preset=taste"
         login_page = self.client.get(path, follow=True)
         result = self.client.post(reverse("login"), {
             "username": "visitor", "password": password, "next": login_page.context["next"],
@@ -130,7 +130,7 @@ class ServiceTests(TestCase):
         }
         for preset, names in choices.items():
             with self.subTest(preset=preset):
-                result = self.client.get(reverse("pick"), {"demo": 1, "preset": preset}).context["result"]
+                result = self.client.get(reverse("selection_result"), {"demo": 1, "preset": preset}).context["result"]
                 self.assertEqual(len(result["rows"]), 10)
                 self.assertEqual(result["dq"], 1 / 9)
                 self.assertEqual(result["recommended"], names)
@@ -140,7 +140,7 @@ class ServiceTests(TestCase):
         private = Cafe.objects.create(owner=other, **dict(CAFE, name="Секретное место"))
         saved = Selection.objects.create(owner=other, snapshot={})
         self.assertFalse(self.client.get(reverse("catalog")).context["cafes"])
-        self.assertFalse(self.client.get(reverse("pick")).context["result"]["rows"])
+        self.assertTrue(self.client.get(reverse("pick")).context["empty"])
         self.assertFalse(self.client.get(reverse("history")).context["page"].object_list)
         url = reverse("saved", args=[saved.pk])
         self.assertEqual(self.client.get(url).status_code, 404)
@@ -173,22 +173,22 @@ class ServiceTests(TestCase):
         Cafe.objects.create(owner=self.owner, **CAFE)
         Cafe.objects.create(owner=self.owner, **dict(CAFE, name="Юг", price=310))
         Cafe.objects.create(owner=self.owner, **dict(CAFE, name="Запад", price=330, walk=8, available=False))
-        url = reverse("pick")
-        result = self.client.get(url, {"max_price": 320, "max_walk": 7}).context["result"]
+        url = reverse("selection_result")
+        result = self.client.get(url, {"preset": "balance", "max_price": 320, "max_walk": 7}).context["result"]
         self.assertEqual(result["recommended"], ["Юг"])
         self.assertEqual(result["dq"], 1)
         self.assertEqual(result["rows"][0]["contributions"][0]["worst"], 320)
         self.assertEqual(len(result["excluded"][0]["reasons"]), 3)
         for limit in (300, 310):
-            context = self.client.get(url, {"max_price": limit}).context
+            context = self.client.get(url, {"preset": "balance", "max_price": limit}).context
             self.assertFalse(context["result"]["recommended"])
-            self.assertNotIn("token", context)
+            self.assertTrue(context["token"])
 
     def test_history_keeps_original_values(self):
         self.client.post(reverse("cafe_new"), CAFE)
         cafe = Cafe.objects.get(owner=self.owner)
         Cafe.objects.create(owner=self.owner, **dict(CAFE, name="Юг", price=330))
-        url = reverse("pick")
+        url = reverse("selection_result") + "?preset=balance"
         token = self.client.get(url).context["token"]
         self.client.post(url, {"token": token})
         saved = Selection.objects.get(owner=self.owner)
@@ -200,3 +200,44 @@ class ServiceTests(TestCase):
         result = self.client.get(reverse("saved", args=[saved.pk])).context["result"]
         self.assertEqual(result["recommended"], ["Мята"])
         self.assertEqual(result["rows"][0]["price"], 320)
+
+    def test_setup_has_five_choices_and_does_not_rank(self):
+        for params in ({}, {"demo": 1, "preset": "speed"}):
+            response = self.client.get(reverse("pick"), params)
+            self.assertContains(response, 'type="radio" name="preset"', count=5)
+            self.assertContains(response, "Рассчитать подбор")
+            self.assertNotContains(response, "Рейтинг кофеен")
+            self.assertNotIn("result", response.context)
+        self.assertRedirects(self.client.get(reverse("selection_result")), reverse("pick"))
+
+    def test_presets_control_their_weights_and_custom_keeps_its_name(self):
+        url = reverse("selection_result")
+        params = dict(WEIGHTS, preset="taste", demo="1")
+        result = self.client.get(url, params).context["result"]
+        self.assertEqual(result["params"]["coffee"], 5)
+        params.update({key: 2 for key in WEIGHTS}, preset="custom")
+        result = self.client.get(url, params).context["result"]
+        self.assertEqual(result["preset"], "Пользовательский")
+        self.assertEqual(result["recommended"], ["Все дома"])
+        for bad in (dict(params, preset="unknown"), dict(params, **dict.fromkeys(WEIGHTS, 0))):
+            response = self.client.get(url, bad)
+            self.assertTemplateUsed(response, "pick.html")
+            self.assertTrue(response.context["form"].errors)
+            self.assertNotIn("token", response.context)
+
+    def test_save_example_and_empty_result_in_personal_history(self):
+        for price in (500, 300, 100):
+            url = reverse("selection_result") + f"?demo=1&preset=taste&max_price={price}"
+            initial = self.client.get(url)
+            self.assertNotContains(initial, "Рассчитать подбор")
+            self.assertContains(initial, "Сохранить подбор")
+            response = self.client.post(url, {"token": initial.context["token"]}, follow=True)
+            record = Selection.objects.filter(owner=self.owner).latest("pk")
+            self.assertEqual(record.snapshot["source"], "example")
+            self.assertEqual(record.snapshot["params"]["max_price"], price)
+            self.assertContains(response, reverse("saved", args=[record.pk]))
+            detail = self.client.get(reverse("saved", args=[record.pk]))
+            self.assertContains(detail, "Сохранённый подбор")
+            if price < 500:
+                self.assertContains(detail, record.snapshot["outcome"])
+        self.assertFalse(Cafe.objects.exists())

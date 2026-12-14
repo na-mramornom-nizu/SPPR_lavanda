@@ -37,43 +37,38 @@ document.addEventListener("input", event => {
   }
 });
 
-document.querySelector("dialog[data-invalid]")?.showModal();
+const preferences = document.getElementById("preferences");
+if (preferences) {
+  const sets = JSON.parse(document.getElementById("weight-sets").textContent);
+  const sliders = [...preferences.querySelectorAll('input[type="range"]')];
+  let customWeights;
 
-let currentRequest;
-document.addEventListener("submit", async event => {
-  if (!event.target.matches("[data-refresh]")) return;
-  event.preventDefault();
-
-  // Оценки всегда считает сервер. Заменяем только область подбора.
-  const region = document.getElementById("selection");
-  const button = event.submitter;
-  const params = new URLSearchParams(new FormData(event.target));
-  if (button?.name) params.set(button.name, button.value);
-  const url = "?" + params;
-  currentRequest?.abort();
-  currentRequest = new AbortController();
-  region.setAttribute("aria-busy", "true");
-  try {
-    const response = await fetch(url, { signal: currentRequest.signal });
-    if (!response.ok) throw new Error(response.status);
-    const page = new DOMParser().parseFromString(await response.text(), "text/html");
-    const next = page.getElementById("selection");
-    if (!next || next.dataset.source !== region.dataset.source) {
-      location.assign(url);
-      return;
+  function displayWeights() {
+    const key = preferences.querySelector('[name="preset"]:checked')?.value;
+    if (!key) return;
+    const custom = key === "custom";
+    const weights = custom ? customWeights : sets[key];
+    for (const slider of sliders) {
+      if (weights) slider.value = weights[slider.name];
+      slider.disabled = !custom;
+      slider.closest(".slider").querySelector("output").value = slider.value;
     }
-    const table = next.querySelector('[value="table"]');
-    if (table && region.querySelector('[value="table"]:checked')) table.checked = true;
-    region.querySelector("dialog[open]")?.close();
-    region.replaceWith(next);
-    history.replaceState(null, "", url);
-    const focus = button?.name ? ".presets [aria-pressed=true]" : ".settings";
-    next.querySelector(focus)?.focus({ preventScroll: true });
-    next.querySelector("dialog[data-invalid]")?.showModal();
-    const names = Array.from(next.querySelectorAll(".chosen h3"), h => h.textContent);
-    document.querySelector("#announcement").textContent =
-      names.length ? "Рекомендуем " + names.join(", ") : "Недостаточно кофеен для сравнения.";
-  } catch (error) {
-    if (error.name !== "AbortError") location.assign(url);
+    document.getElementById("weight-hint").textContent = custom
+      ? "Передвиньте ползунки от 0 до 5. Вес 0 отключает критерий. Хотя бы один вес должен быть больше нуля."
+      : "Веса этого сценария заданы заранее. Чтобы изменить их, выберите «Пользовательский».";
   }
-});
+
+  preferences.addEventListener("input", event => {
+    if (event.target.type === "range") {
+      customWeights = Object.fromEntries(sliders.map(slider => [slider.name, slider.value]));
+    }
+  });
+  preferences.addEventListener("change", event => {
+    if (event.target.name === "preset") displayWeights();
+  });
+  if (preferences.querySelector('[value="custom"]:checked')) {
+    customWeights = Object.fromEntries(sliders.map(slider => [slider.name, slider.value]));
+  }
+  displayWeights();
+  window.addEventListener("pageshow", displayWeights);
+}

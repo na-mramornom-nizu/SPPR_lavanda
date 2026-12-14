@@ -12,7 +12,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.crypto import constant_time_compare, salted_hmac
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
 from .forms import CafeForm, PreferenceForm, SignupForm
 from .models import Cafe, Selection
@@ -33,10 +33,24 @@ def fingerprint(owner, result):
     return salted_hmac("lavanda.selection", content, algorithm="sha256").hexdigest()
 
 
-def preferences(query):
-    preset = next((p for p in PRESETS if p.key == query.get("preset")), PRESETS[0])
-    data = {"v": str(DEFAULT_V), **preset.weights, **query.dict()}
-    return PreferenceForm(data)
+def preferences(query, *, submitted=False):
+    key = query.get("preset", "balance")
+    fixed = next((p for p in PRESETS if p.key == key), None)
+    data = {"v": str(DEFAULT_V), **query.dict(), "preset": key}
+    if fixed:
+        data.update(fixed.weights)
+    if submitted:
+        return PreferenceForm(data)
+    return PreferenceForm(initial={**PRESETS[0].weights, **data})
+
+
+def setup_page(request, form, demo):
+    return render(request, "pick.html", {
+        "demo": demo, "form": form,
+        "empty": not demo and not Cafe.objects.filter(owner=request.user).exists(),
+        "presets": PRESETS, "weight_sets": {p.key: p.weights for p in PRESETS},
+        "sliders": [(c, form[c.key]) for c in CRITERIA],
+    })
 
 
 def present(result):
@@ -55,32 +69,43 @@ def present(result):
 
 
 @login_required
+@require_GET
 def pick(request):
+    return setup_page(request, preferences(request.GET), request.GET.get("demo") == "1")
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def selection_result(request):
     demo = request.GET.get("demo") == "1"
-    if demo:
-        cafes = example_cafes()
-    else:
-        cafes = list(Cafe.objects.filter(owner=request.user).order_by("pk").values(
+    if "preset" not in request.GET:
+        return redirect("pick")
+    form = preferences(request.GET, submitted=True)
+    if not form.is_valid():
+        return setup_page(request, form, demo)
+    cafes = example_cafes() if demo else list(
+        Cafe.objects.filter(owner=request.user).order_by("pk").values(
             "id", "name", "address", "available", "cover", *KEYS,
-        ))
-    form = preferences(request.GET)
-    context = {
-        "demo": demo, "form": form, "presets": PRESETS, "empty": not cafes,
-        "sliders": [(c, form[c.key]) for c in CRITERIA],
-    }
-    if form.is_valid():
-        result = compare(cafes, form.cleaned_data)
-        if not demo and result["recommended"]:
-            token = fingerprint(request.user, result)
-            context["token"] = token
-            if request.method == "POST":
-                if constant_time_compare(token, request.POST.get("token", "")):
-                    selection_completed.send(sender=Selection, owner=request.user, result=result)
-                    messages.success(request, "Подбор сохранён в истории.")
-                    return redirect("history")
-                messages.warning(request, "Данные изменились. Проверьте новый рейтинг и сохраните ещё раз.")
-        context.update(present(result))
-    return render(request, "pick.html", context)
+        )
+    )
+    result = compare(cafes, form.cleaned_data)
+    result["source"] = "example" if demo else "catalog"
+    if not result["recommended"]:
+        result["outcome"] = (
+            f"Подходит одна кофейня — {result['rows'][0]['name']}"
+            if result["rows"] else "Нет подходящих кофеен"
+        )
+    token = fingerprint(request.user, result)
+    if request.method == "POST":
+        if constant_time_compare(token, request.POST.get("token", "")):
+            selection_completed.send(sender=Selection, owner=request.user, result=result)
+            messages.success(request, "Подбор сохранён в истории.")
+            return redirect("history")
+        messages.warning(request, "Данные изменились. Проверьте новый результат и сохраните ещё раз.")
+    edit_url = reverse("pick") + "?" + request.GET.urlencode()
+    return render(request, "result.html", {
+        "demo": demo, "edit_url": edit_url, "token": token, **present(result),
+    })
 
 
 def signup(request):
@@ -163,6 +188,7 @@ def import_demo(request):
 def history(request):
     records = Selection.objects.filter(owner=request.user).values(
         "id", "created_at", preset=F("snapshot__preset"), names=F("snapshot__recommended"),
+        outcome=F("snapshot__outcome"),
     )
     page = Paginator(records, 12).get_page(request.GET.get("page"))
     return render(request, "history.html", {"page": page})
@@ -173,8 +199,12 @@ def saved(request, pk):
     record = get_object_or_404(Selection, pk=pk, owner=request.user)
     result = record.snapshot
     params = {k: v for k, v in result["params"].items() if v is not None}
+    # Ранее сценарий хранился только по названию.
+    params.setdefault("preset", next((p.key for p in PRESETS if p.name == result["preset"]), "custom"))
     repeat = reverse("pick") + "?" + urlencode(params)
-    return render(request, "pick.html", {"record": record, "repeat": repeat, **present(result)})
+    return render(request, "result.html", {
+        "record": record, "repeat": repeat, "demo": result.get("source") == "example", **present(result),
+    })
 
 
 @login_required
